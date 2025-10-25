@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin Panel</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css"/>
+<style>
+body{margin:0;font-family:Arial;background:#101010;color:white;}
+#map{height:80vh;width:100%;}
+.panel{padding:10px;background:#222;display:flex;justify-content:space-around;}
+.card{background:#333;border-radius:8px;padding:10px 20px;text-align:center;}
+.card h3{margin:5px 0;color:#00e676;}
+</style>
+</head>
+<body>
+<h2 style="text-align:center;">🚀 Admin Panel</h2>
+<div class="panel">
+<div class="card"><h3>Current Speed</h3><div id="speed">0 km/h</div></div>
+<div class="card"><h3>Average Speed</h3><div id="avg">0 km/h</div></div>
+<div class="card"><h3>Max Speed</h3><div id="max">0 km/h</div></div>
+<div class="card"><h3>Total KM</h3><div id="total">0 km</div></div>
+</div>
+<div id="map"></div>
+
+<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
+import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-database.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyCNNNQqwowO4OuxW2yjKvMpI-edMolKMy0",
+  authDomain: "smart-veichle-tracker.firebaseapp.com",
+  projectId: "smart-veichle-tracker",
+  storageBucket: "smart-veichle-tracker.firebasestorage.app",
+  messagingSenderId: "384592713965",
+  appId: "1:384592713965:web:5a530662a268c4096594e4"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+
+const map=L.map('map').setView([23.8103,90.4125],12);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+const markers={};
+
+onValue(ref(db,'vehicles'),snapshot=>{
+  const data=snapshot.val();
+  if(!data) return;
+  Object.keys(data).forEach(id=>{
+    const vehicle=data[id]; const {lat,lon,speed}=vehicle.last||{}; const stats=vehicle.stats||{};
+    if(!lat||!lon) return;
+    if(markers[id]) markers[id].setLatLng([lat,lon]);
+    else markers[id]=L.marker([lat,lon]).addTo(map).bindPopup(`<b>${id}</b>`);
+    map.setView([lat,lon],14);
+    document.getElementById("speed").innerText=`${speed||0} km/h`;
+    document.getElementById("avg").innerText=`${stats.avg_kmh||0} km/h`;
+    document.getElementById("max").innerText=`${stats.max_kmh||0} km/h`;
+    document.getElementById("total").innerText=`${stats.total_km||0} km`;
+  });
+});
+</script>
+</body>
+</html>
